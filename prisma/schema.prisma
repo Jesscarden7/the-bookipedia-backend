@@ -1,0 +1,127 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  CLIENT
+  ADMIN
+}
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+model User {
+  id        String   @id @default(uuid())
+  name      String
+  email     String   @unique
+  password  String
+  role      Role     @default(CLIENT)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  cart   Cart?
+  orders Order[]
+}
+
+model Author {
+  id        String  @id @default(uuid())
+  name      String
+  biography String?
+
+  books Book[]
+}
+
+model Publisher {
+  id      String  @id @default(uuid())
+  name    String
+  address String?
+
+  books Book[]
+}
+
+model Genre {
+  id   String @id @default(uuid())
+  name String @unique
+
+  books Book[]
+}
+
+model Book {
+  id          String   @id @default(uuid())
+  title       String
+  isbn        String   @unique
+  description String
+  price       Decimal  @db.Decimal(10, 2)
+  stock       Int
+  coverImage  String   @map("cover_image")
+  pages       Int
+  language    String
+  year        Int
+  authorId    String   @map("author_id")
+  publisherId String   @map("publisher_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  genres     Genre[]
+  cartItems  CartItem[]
+  orderItems OrderItem[]
+  author     Author      @relation(fields: [authorId], references: [id])
+  publisher  Publisher   @relation(fields: [publisherId], references: [id])
+}
+
+model Cart {
+  id        String   @id @default(uuid())
+  userId    String   @unique
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  items CartItem[]
+  user  User       @relation(fields: [userId], references: [id])
+}
+
+model CartItem {
+  id        String   @id @default(uuid())
+  cartId    String   @map("cart_id")
+  bookId    String   @map("book_id")
+  quantity  Int
+  createdAt DateTime @default(now()) @map("created_at")
+
+  cart Cart @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  book Book @relation(fields: [bookId], references: [id])
+
+  @@unique([cartId, bookId])
+}
+
+model Order {
+  id        String      @id @default(uuid())
+  userId    String      @map("user_id")
+  total     Decimal     @db.Decimal(10, 2)
+  status    OrderStatus @default(PENDING)
+  createdAt DateTime    @default(now()) @map("created_at")
+  updatedAt DateTime    @updatedAt @map("updated_at")
+
+  items OrderItem[]
+  user  User        @relation(fields: [userId], references: [id])
+}
+
+model OrderItem {
+  id        String   @id @default(uuid())
+  orderId   String   @map("order_id")
+  bookId    String   @map("book_id")
+  quantity  Int
+  price     Decimal  @db.Decimal(10, 2)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  book  Book  @relation(fields: [bookId], references: [id])
+}
